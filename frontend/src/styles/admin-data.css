@@ -161,7 +161,7 @@
   font-weight: 500;
 }
 
-.admin-data__add-form input {
+.admin-data__add-form :is(input, select) {
   min-width: 0;
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--color-burgundy);
@@ -174,7 +174,7 @@
   margin: 0;
 }
 
-.admin-data__hot-fields {
+.admin-data__form-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.75rem;
@@ -185,7 +185,7 @@
   border-radius: 0.5rem;
 }
 
-.admin-data__hot-fields legend {
+.admin-data__form-fields legend {
   padding-inline: 0.25rem;
   font-weight: 600;
 }
@@ -201,6 +201,10 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
+}
+
+.admin-data__cold-create {
+  width: min(38rem, calc(100% - 2rem));
 }
 
 @media (max-width: 38rem) {

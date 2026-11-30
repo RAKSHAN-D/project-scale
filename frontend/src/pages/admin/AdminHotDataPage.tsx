@@ -111,12 +111,12 @@ function AdminHotDataPage() {
       >
         <h2 id="create-hot-item-heading">Create hot data item</h2>
         <form className="admin-data__add-form" method="post" onSubmit={handleCreate}>
-          <fieldset className="admin-data__hot-fields" disabled={pending}>
+          <fieldset className="admin-data__form-fields" disabled={pending}>
             <legend>Item details</legend>
             <label>User ID<input name="userId" inputMode="numeric" defaultValue={userId ?? ''} required /></label>
             <label>Item key<input name="itemKey" maxLength={100} required /></label>
           </fieldset>
-          <fieldset className="admin-data__hot-fields" disabled={pending}>
+          <fieldset className="admin-data__form-fields" disabled={pending}>
             <legend>Profile details</legend>
             {profileFields.map((field) => (
               <label key={field.name}>{field.label}<input name={field.name} type={'type' in field ? field.type : 'text'} /></label>

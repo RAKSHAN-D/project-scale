@@ -50,6 +50,14 @@ export type ColdItem = {
   data: Record<string, unknown> | null
 }
 
+export type ColdDataType = 'ADDRESS_RECORD' | 'EDUCATION_RECORD' | 'FAMILY_RECORD'
+
+type CreateColdItemInput = {
+  userId: number
+  type: ColdDataType
+  payload: Record<string, unknown>
+}
+
 type AdminReadPath = '/api/users' | `/api/users/${number}` | '/api/hot-data' | `/api/hot-data/user/${number}`
   | `/api/cold-data/summary?${string}` | `/api/cold-data/user/${number}`
 
@@ -125,7 +133,11 @@ export async function getAdminUserById(userId: number, signal: AbortSignal): Pro
   return [user]
 }
 
-async function postAdminRecord(path: '/api/users' | '/api/hot-data', input: CreateUserInput | CreateHotItemInput, table: string) {
+async function postAdminRecord(
+  path: '/api/users' | '/api/hot-data' | '/api/cold-data',
+  input: CreateUserInput | CreateHotItemInput | CreateColdItemInput,
+  table: string,
+) {
   const headers = { ...adminHeaders(), 'Content-Type': 'application/json' }
   let response: Response
   try {
@@ -191,6 +203,15 @@ export async function getColdItemsForUser(userId: number, signal: AbortSignal) {
   const response = await getAdminResponse(`/api/cold-data/user/${userId}`, signal)
   if (response.status === 404) return []
   return readAdminList(response, isColdItem)
+}
+
+export async function createColdItem(input: CreateColdItemInput) {
+  const response = await postAdminRecord('/api/cold-data', input, 'Cold Data')
+  if (response.status === 201) return
+  if (response.status === 403) throw new Error('You do not have permission to create cold data.')
+  if (response.status === 404) throw new Error('No user was found with that ID.')
+  if (response.status === 400) throw new Error('Check the user ID and record details and try again.')
+  throw new Error('Could not create the cold data record. Try again.')
 }
 
 export async function createHotItem(input: CreateHotItemInput) {

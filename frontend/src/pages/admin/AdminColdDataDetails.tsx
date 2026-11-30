@@ -1,31 +1,7 @@
 import { useCallback, useState } from 'react'
 import { getColdItemsForUser, type ColdItem } from '../../services/adminData'
+import { coldDataSections } from './coldDataFields'
 import { useAdminRequest } from './useAdminRecords'
-
-const addressFields = [
-  { name: 'houseNumber', label: 'House number' },
-  { name: 'street', label: 'Street' },
-  { name: 'area', label: 'Area' },
-  { name: 'city', label: 'City' },
-  { name: 'district', label: 'District' },
-  { name: 'state', label: 'State' },
-  { name: 'pincode', label: 'Pincode' },
-  { name: 'addressType', label: 'Address type' },
-  { name: 'verified', label: 'Verification status' },
-]
-
-const educationFields = [
-  { name: 'highestQualification', label: 'Highest qualification' },
-  { name: 'specialization', label: 'Specialization' },
-  { name: 'institution', label: 'Institution' },
-  { name: 'graduationYear', label: 'Graduation year' },
-]
-
-const sections = [
-  { type: 'ADDRESS_RECORD', title: 'Address', fields: addressFields },
-  { type: 'EDUCATION_RECORD', title: 'Education', fields: educationFields },
-  { type: 'FAMILY_RECORD', title: 'Family', fields: null },
-] as const
 
 function displayValue(value: unknown) {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
@@ -66,7 +42,7 @@ function FamilyMembers({ data }: { data: ColdItem['data'] }) {
 }
 
 function AdminColdDataDetails({ userId }: { userId: number }) {
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number]['type']>('ADDRESS_RECORD')
+  const [activeSection, setActiveSection] = useState<(typeof coldDataSections)[number]['type']>('ADDRESS_RECORD')
   const loadRecords = useCallback((signal: AbortSignal) => getColdItemsForUser(userId, signal), [userId])
   const { state, retry } = useAdminRequest(loadRecords)
 
@@ -82,13 +58,13 @@ function AdminColdDataDetails({ userId }: { userId: number }) {
       {state.status === 'ready' && (
         <>
           <div className="admin-data__cold-tabs" role="group" aria-label="Cold data sections">
-            {sections.map(({ type, title }) => (
+            {coldDataSections.map(({ type, title }) => (
               <button className="admin-dashboard__pill" key={type} type="button" aria-pressed={type === activeSection} onClick={() => setActiveSection(type)}>
                 {title}
               </button>
             ))}
           </div>
-          {sections.map(({ type, title, fields }) => {
+          {coldDataSections.map(({ type, title, fields }) => {
             const records = state.data.filter((item) => item.type === type)
             return (
               <section key={type} className={`admin-data__cold-section${type === activeSection ? ' admin-data__cold-section--active' : ''}`} aria-label={title}>
