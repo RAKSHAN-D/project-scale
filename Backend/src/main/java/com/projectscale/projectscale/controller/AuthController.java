@@ -1,3 +1,4 @@
+// auth controller file
 package com.projectscale.projectscale.controller;
 
 import com.projectscale.projectscale.auth.UserPrincipal;
