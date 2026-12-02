@@ -1,6 +1,9 @@
 package com.projectscale.projectscale.services;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -57,8 +60,12 @@ public class UserService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public List<UserResponse> getAllUsers() {
-        return repo.findAll().stream().map(this::toUserResponse).toList();
+    public Page<UserResponse> getAllUsers(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100.");
+        }
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        return repo.findAll(pageable).map(this::toUserResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
