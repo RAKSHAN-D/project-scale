@@ -1,5 +1,5 @@
 package com.projectscale.projectscale.controller;
-import java.util.List;
+import org.springframework.data.domain.Page;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity; 
 import org.springframework.web.bind.annotation.* ;
@@ -27,8 +27,11 @@ public class ColdItemController {
         return ResponseEntity.status(201).body(coldItemService.addColdData(request));
     }
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ColdItemResponse>> getColdDataForUser(@PathVariable Long userId) {
-        return ResponseEntity.ok(coldItemService.getColdDataForUser(userId));
+    public ResponseEntity<Page<ColdItemResponse>> getColdDataForUser(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(coldItemService.getColdDataForUser(userId, page, size));
     }
     @GetMapping("/summary")
     public ResponseEntity<ColdDataSummaryPage> getSummaries(
@@ -44,8 +47,10 @@ public class ColdItemController {
         return ResponseEntity.ok(coldItemService.getColdDataForUserAndItem(userId, itemId));
     }
     @GetMapping
-    public ResponseEntity<List<ColdItemResponse>> getAllColdData() {
-        return ResponseEntity.ok(coldItemService.getAllColdData());
+    public ResponseEntity<Page<ColdItemResponse>> getAllColdData(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(coldItemService.getAllColdData(page, size));
     }
     @PutMapping("/{id}")
     public ResponseEntity<ColdItemResponse> updateColdData(@PathVariable Long id, @Valid @RequestBody ColdItemRequest request) {

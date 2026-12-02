@@ -1,8 +1,11 @@
 package com.projectscale.projectscale.services;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -46,16 +49,17 @@ public class HotItemService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public List<HotItemResponse> getAllHotItems() {
-        return hotItemRepository.findAll().stream().map(this::toHotItemResponse).toList();
+    public Page<HotItemResponse> getAllHotItems(int page, int size) {
+        return hotItemRepository.findAll(createPageRequest(page, size)).map(this::toHotItemResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
-    public List<HotItemResponse> getHotItemsForUser(Long userId) {
+    public Page<HotItemResponse> getHotItemsForUser(Long userId, int page, int size) {
+        Pageable pageable = createPageRequest(page, size);
         if (!userRepository.existsById(userId)) {
             throw new RuntimeException("User not found");
         }
-        return hotItemRepository.findByUser_Id(userId).stream().map(this::toHotItemResponse).toList();
+        return hotItemRepository.findByUser_Id(userId, pageable).map(this::toHotItemResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -130,6 +134,13 @@ public class HotItemService {
         if (!hotItem.getUser().getId().equals(userId)) {
             throw new RuntimeException("Hot item does not belong to this user");
         }
+    }
+
+    private Pageable createPageRequest(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100.");
+        }
+        return PageRequest.of(page, size, Sort.by("id").ascending());
     }
 
     private HotItemResponse toHotItemResponse(HotItem hotItem) {

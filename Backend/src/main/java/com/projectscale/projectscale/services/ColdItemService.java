@@ -1,6 +1,9 @@
 // this is the colditem service file 
 package com.projectscale.projectscale.services;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -70,18 +73,17 @@ public class ColdItemService {
     }
 
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
-    public List<ColdItemResponse> getColdDataForUser(Long userId) {
+    public Page<ColdItemResponse> getColdDataForUser(Long userId, int page, int size) {
+        Pageable pageable = createPageRequest(page, size);
         if (userRepository.findById(userId).isEmpty()) {
             throw new RuntimeException("User not found");
         }
-        List<ColdItem> coldItems = coldItemRepository.findByUser_Id(userId);
-        return coldItems.stream().map(this::toColdDataResponse).toList();
+        return coldItemRepository.findByUser_Id(userId, pageable).map(this::toColdDataResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public List<ColdItemResponse> getAllColdData() {
-        List<ColdItem> coldItems = coldItemRepository.findAll();
-        return coldItems.stream().map(this::toColdDataResponse).toList();
+    public Page<ColdItemResponse> getAllColdData(int page, int size) {
+        return coldItemRepository.findAll(createPageRequest(page, size)).map(this::toColdDataResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
@@ -116,6 +118,13 @@ public class ColdItemService {
             throw new RuntimeException("Cold data item not found");
         }
         coldItemRepository.deleteById(itemId);
+    }
+
+    private Pageable createPageRequest(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100.");
+        }
+        return PageRequest.of(page, size, Sort.by("id").ascending());
     }
 
     private ColdItemResponse toColdDataResponse(ColdItem item) {
