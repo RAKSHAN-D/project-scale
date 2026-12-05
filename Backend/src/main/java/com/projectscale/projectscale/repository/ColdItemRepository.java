@@ -1,3 +1,4 @@
+// cold item repository
 package com.projectscale.projectscale.repository;
 
 import com.projectscale.projectscale.entity.ColdItem;
