@@ -34,7 +34,7 @@ public class UserService {
 
         String username = request.getUsername().trim().toLowerCase();
         String email = request.getEmail().trim().toLowerCase();
-        String rawPassword = request.getPassword().trim();
+        String rawPassword = request.getPassword();
         if (repo.existsByUsername(username)) {
             throw new IllegalArgumentException("Username already exists.");
         }
