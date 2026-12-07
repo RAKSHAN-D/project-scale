@@ -1,4 +1,5 @@
-com.projectscale.projectscale.services;
+package com.projectscale.projectscale.services;
+import org.springframework.stereotype.Service;
 import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.entity.UserRole;
 import com.projectscale.projectscale.repository.UserRepository;
@@ -14,17 +15,18 @@ public class AccountCreationService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public User createAccount(String username, String email, String password) {
+    public User createAccount(String username, String email, String password, UserRole role) {
         if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Username already exists");
         }
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already exists");
         }
-
+         String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
+         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         User user = new User();
-        user.setUsername(username);
-        user.setEmail(email);
+        user.setUsername(normalizedUsername);
+        user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(UserRole.SECOND_CLASS); // Default role
 

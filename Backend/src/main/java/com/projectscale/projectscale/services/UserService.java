@@ -7,50 +7,29 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.projectscale.projectscale.dto.CreateUserRequest;
-import com.projectscale.projectscale.dto.UpdateUserRequest;
-import com.projectscale.projectscale.dto.UserResponse;
-import com.projectscale.projectscale.entity.User;
-import com.projectscale.projectscale.entity.UserRole;
+import com.projectscale.projectscale.dto.*;
+import com.projectscale.projectscale.entity.*;
 import com.projectscale.projectscale.repository.UserRepository;
-
+import java.util.Locale;
 @Service
 public class UserService {
     private final UserRepository repo;
     private final PasswordEncoder passwordEncoder;
+    private final AccountCreationService accountCreationService;
 
-    public UserService(UserRepository repo, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository repo, PasswordEncoder passwordEncoder, AccountCreationService accountCreationService) {
         this.repo = repo;
         this.passwordEncoder = passwordEncoder; // Constructor injection of the repository and password encoder
+        this.accountCreationService = accountCreationService;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     public UserResponse createUser(CreateUserRequest request) {
-        if (request.getUsername() == null || request.getUsername().trim().isEmpty()
-                || request.getEmail() == null || request.getEmail().trim().isEmpty()
-                || request.getPassword() == null || request.getPassword().trim().isEmpty()) {
-            throw new IllegalArgumentException("Username, email, and password are required.");
-        }
-
         String username = request.getUsername().trim().toLowerCase();
         String email = request.getEmail().trim().toLowerCase();
         String rawPassword = request.getPassword();
-        if (repo.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username already exists.");
-        }
-        if (repo.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email already exists.");
-        }
-        if (rawPassword.length() < 8) {
-            throw new IllegalArgumentException("Password must be at least 8 characters long.");
-        }
-
-        User user = new User();
-        user.setUsername(username);
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
-        user.setRole(UserRole.SECOND_CLASS); // Default role
-        return toUserResponse(repo.save(user));
+        User user = accountCreationService.createAccount(username, email, rawPassword, UserRole.SECOND_CLASS); // Default role
+        return toUserResponse(user);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
@@ -89,7 +68,11 @@ public class UserService {
         }
 
         if (updatedUser.getPassword() != null && !updatedUser.getPassword().trim().isEmpty()) {
-            user.setPasswordHash(passwordEncoder.encode(updatedUser.getPassword().trim()));
+            String normalizedPassword = updatedUser.getPassword();
+            if (normalizedPassword.length() < 8) {
+                throw new IllegalArgumentException("Password must be at least 8 characters long.");
+            }
+            user.setPasswordHash(passwordEncoder.encode(normalizedPassword));
         }
 
         return toUserResponse(repo.save(user));
