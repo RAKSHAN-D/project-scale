@@ -15,25 +15,18 @@ public class AuthService  {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authManager;
     private final JwtUtil jwtUtil;
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuthenticationManager authManager, JwtUtil jwtUtil) {
+    private final AccountCreationService accountCreationService;
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuthenticationManager authManager, JwtUtil jwtUtil, AccountCreationService accountCreationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authManager = authManager;
         this.jwtUtil = jwtUtil;
+        this.accountCreationService = accountCreationService;
     } 
     public SignupResponse signup(SignupRequest request) {
-        if (userRepository.existsByUsername(request.getUsername())) {
-            throw new IllegalArgumentException("Username already exists");
-        }
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email already exists");
-        }
-        User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setRole(UserRole.SECOND_CLASS); // Default role
-        return toSignupResponse(userRepository.save(user));
+        
+        User user = accountCreationService.createAccount(request.getUsername(), request.getEmail(), request.getPassword(), UserRole.SECOND_CLASS); // Default role
+        return toSignupResponse(user);
     }
 
     private SignupResponse toSignupResponse(User user) {
