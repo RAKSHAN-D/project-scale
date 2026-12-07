@@ -27,13 +27,12 @@ public class UserController {
     // ADMIN ONLY
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<UserResponse> createUser(
-            // @RequestBody converts the JSON request body into a CreateUserRequest object.
-            // @Valid checks validation annotations written inside CreateUserRequest.
-            @Valid @RequestBody CreateUserRequest request) {
+    // @RequestBody converts the JSON request body into a CreateUserRequest object.
+    // @Valid checks validation annotations written inside CreateUserRequest.
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
         return ResponseEntity.status(201).body(userService.createUser(request));
     }
-
+   
     //  AUTHENTICATED USERS
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
