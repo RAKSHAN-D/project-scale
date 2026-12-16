@@ -30,15 +30,19 @@ public class ColdItemController {
     public ResponseEntity<Page<ColdItemResponse>> getColdDataForUser(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(coldItemService.getColdDataForUser(userId, page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection) {
+        return ResponseEntity.ok(coldItemService.getColdDataForUser(userId, page, size, sortBy, sortDirection));
     }
     @GetMapping("/summary")
     public ResponseEntity<ColdDataSummaryPage> getSummaries(
             @RequestParam(defaultValue = "") String search,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "7") int size) {
-        return ResponseEntity.ok(coldItemService.getSummaries(search, page, size));
+            @RequestParam(defaultValue = "7") int size,
+            @RequestParam(defaultValue = "userId") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection) {
+        return ResponseEntity.ok(coldItemService.getSummaries(search, page, size, sortBy, sortDirection));
     }
     @GetMapping("/user/{userId}/item/{itemId}")
     public ResponseEntity<ColdItemResponse> getColdDataForUserAndItem(
@@ -49,8 +53,10 @@ public class ColdItemController {
     @GetMapping
     public ResponseEntity<Page<ColdItemResponse>> getAllColdData(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(coldItemService.getAllColdData(page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection) {
+        return ResponseEntity.ok(coldItemService.getAllColdData(page, size, sortBy, sortDirection));
     }
     @PutMapping("/{id}")
     public ResponseEntity<ColdItemResponse> updateColdData(@PathVariable Long id, @Valid @RequestBody ColdItemRequest request) {

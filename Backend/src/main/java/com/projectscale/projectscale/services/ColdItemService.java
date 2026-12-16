@@ -5,6 +5,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +17,15 @@ import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.repository.ColdItemRepository;
 import com.projectscale.projectscale.repository.ColdDataSummaryRepository;
 import com.projectscale.projectscale.repository.UserRepository;
+import com.projectscale.projectscale.util.PaginationHelper;
 
 @Service
 public class ColdItemService {
+    private static final Set<String> COLD_ITEM_SORT_FIELDS =
+            Set.of("id", "userId", "type", "createdAt");
+    private static final Set<String> SUMMARY_SORT_FIELDS =
+            Set.of("userId", "name", "locality", "highestQualification", "recordedFamilyMembers");
+
     private final ColdItemRepository coldItemRepository;
     private final UserRepository userRepository;
     private final ColdDataSummaryRepository coldDataSummaryRepository;
@@ -31,11 +38,11 @@ public class ColdItemService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public ColdDataSummaryPage getSummaries(String search, int page, int size) {
-        if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("Page must be nonnegative and size must be between 1 and 100.");
-        }
-        return coldDataSummaryRepository.findSummaries(search.trim(), page, size);
+    public ColdDataSummaryPage getSummaries(String search, int page, int size,
+            String sortBy, String sortDirection) {
+        Pageable pageable = PaginationHelper.createPageable(
+                page, size, sortBy, sortDirection, "userId", SUMMARY_SORT_FIELDS, 50);
+        return coldDataSummaryRepository.findSummaries(search.trim(), pageable);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #request.userId == authentication.principal.id")
@@ -73,8 +80,9 @@ public class ColdItemService {
     }
 
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
-    public Page<ColdItemResponse> getColdDataForUser(Long userId, int page, int size) {
-        Pageable pageable = createPageRequest(page, size);
+    public Page<ColdItemResponse> getColdDataForUser(Long userId, int page, int size,
+            String sortBy, String sortDirection) {
+        Pageable pageable = createPageRequest(page, size, sortBy, sortDirection);
         if (userRepository.findById(userId).isEmpty()) {
             throw new RuntimeException("User not found");
         }
@@ -82,8 +90,9 @@ public class ColdItemService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public Page<ColdItemResponse> getAllColdData(int page, int size) {
-        return coldItemRepository.findAll(createPageRequest(page, size)).map(this::toColdDataResponse);
+    public Page<ColdItemResponse> getAllColdData(int page, int size, String sortBy, String sortDirection) {
+        Pageable pageable = createPageRequest(page, size, sortBy, sortDirection);
+        return coldItemRepository.findAll(pageable).map(this::toColdDataResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
@@ -120,11 +129,16 @@ public class ColdItemService {
         coldItemRepository.deleteById(itemId);
     }
 
-    private Pageable createPageRequest(int page, int size) {
-        if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100.");
+    private Pageable createPageRequest(int page, int size, String sortBy, String sortDirection) {
+        Pageable pageable = PaginationHelper.createPageable(
+                page, size, sortBy, sortDirection, "createdAt", COLD_ITEM_SORT_FIELDS, 100);
+        Sort.Order order = pageable.getSort().iterator().next();
+        String property = order.getProperty().equals("userId") ? "user.id" : order.getProperty();
+        Sort sort = Sort.by(order.withProperty(property));
+        if (!property.equals("id")) {
+            sort = sort.and(Sort.by("id"));
         }
-        return PageRequest.of(page, size, Sort.by("id").ascending());
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
     private ColdItemResponse toColdDataResponse(ColdItem item) {

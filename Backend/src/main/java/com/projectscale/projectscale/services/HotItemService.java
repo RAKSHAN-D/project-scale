@@ -2,6 +2,7 @@ package com.projectscale.projectscale.services;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,9 +18,13 @@ import com.projectscale.projectscale.entity.HotItem;
 import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.repository.HotItemRepository;
 import com.projectscale.projectscale.repository.UserRepository;
+import com.projectscale.projectscale.util.PaginationHelper;
 
 @Service
 public class HotItemService {
+    private static final Set<String> HOT_ITEM_SORT_FIELDS =
+            Set.of("id", "userId", "itemKey", "updatedAt");
+
     private final HotItemRepository hotItemRepository;
     private final UserRepository userRepository;
 
@@ -49,13 +54,15 @@ public class HotItemService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public Page<HotItemResponse> getAllHotItems(int page, int size) {
-        return hotItemRepository.findAll(createPageRequest(page, size)).map(this::toHotItemResponse);
+    public Page<HotItemResponse> getAllHotItems(int page, int size, String sortBy, String sortDirection) {
+        Pageable pageable = createPageRequest(page, size, sortBy, sortDirection);
+        return hotItemRepository.findAll(pageable).map(this::toHotItemResponse);
     }
 
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
-    public Page<HotItemResponse> getHotItemsForUser(Long userId, int page, int size) {
-        Pageable pageable = createPageRequest(page, size);
+    public Page<HotItemResponse> getHotItemsForUser(Long userId, int page, int size,
+            String sortBy, String sortDirection) {
+        Pageable pageable = createPageRequest(page, size, sortBy, sortDirection);
         if (!userRepository.existsById(userId)) {
             throw new RuntimeException("User not found");
         }
@@ -136,11 +143,16 @@ public class HotItemService {
         }
     }
 
-    private Pageable createPageRequest(int page, int size) {
-        if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100.");
+    private Pageable createPageRequest(int page, int size, String sortBy, String sortDirection) {
+        Pageable pageable = PaginationHelper.createPageable(
+                page, size, sortBy, sortDirection, "updatedAt", HOT_ITEM_SORT_FIELDS, 100);
+        Sort.Order order = pageable.getSort().iterator().next();
+        String property = order.getProperty().equals("userId") ? "user.id" : order.getProperty();
+        Sort sort = Sort.by(order.withProperty(property));
+        if (!property.equals("id")) {
+            sort = sort.and(Sort.by("id"));
         }
-        return PageRequest.of(page, size, Sort.by("id").ascending());
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
     private HotItemResponse toHotItemResponse(HotItem hotItem) {

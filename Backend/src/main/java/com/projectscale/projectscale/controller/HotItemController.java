@@ -33,16 +33,20 @@ public class HotItemController {
     @GetMapping
     public ResponseEntity<Page<HotItemResponse>> getAllHotItems(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(hotItemService.getAllHotItems(page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "updatedAt") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection) {
+        return ResponseEntity.ok(hotItemService.getAllHotItems(page, size, sortBy, sortDirection));
     }
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<Page<HotItemResponse>> getHotItemsForUser(
             @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(hotItemService.getHotItemsForUser(userId, page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "updatedAt") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDirection) {
+        return ResponseEntity.ok(hotItemService.getHotItemsForUser(userId, page, size, sortBy, sortDirection));
     }
 
     @GetMapping("/{id}")

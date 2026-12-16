@@ -2,6 +2,7 @@ package com.projectscale.projectscale.repository;
 
 import java.util.ArrayList;
 import java.util.Map;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -30,22 +31,15 @@ public class ColdDataSummaryRepository {
                         ELSE strpos(lower(u.username), lower(:search)) > 0
                              OR strpos(lower((%s)), lower(:search)) > 0
                        END)
-            ), page_users AS (
-                SELECT id, username
-                FROM matching_users
-                ORDER BY id
-                LIMIT :size OFFSET :offset
             ), total AS (
                 SELECT count(*) AS record_count FROM matching_users
-            )
+            ), summaries AS (
             SELECT u.id AS user_id,
                    COALESCE((%s), u.username) AS name,
                    NULLIF(concat_ws(', ', address.area, NULLIF(address.city, address.area)), '') AS locality,
                    education.qualification,
-                   family.recorded_members,
-                   total.record_count
-            FROM total
-            LEFT JOIN page_users u ON true
+                   family.recorded_members
+            FROM matching_users u
             LEFT JOIN LATERAL (
                 SELECT NULLIF(btrim(c.payload ->> 'area'), '') AS area,
                        NULLIF(btrim(c.payload ->> 'city'), '') AS city
@@ -72,7 +66,15 @@ public class ColdDataSummaryRepository {
                 ORDER BY c.created_at DESC, c.id DESC
                 LIMIT 1
             ) family ON true
-            ORDER BY u.id
+            ), page_rows AS (
+                SELECT * FROM summaries
+                ORDER BY %%s
+                LIMIT :size OFFSET :offset
+            )
+            SELECT page_rows.*, total.record_count
+            FROM total
+            LEFT JOIN page_rows ON true
+            ORDER BY %%s
             """.formatted(PROFILE_NAME, PROFILE_NAME);
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -81,9 +83,23 @@ public class ColdDataSummaryRepository {
         this.jdbc = jdbc;
     }
 
-    public ColdDataSummaryPage findSummaries(String search, int page, int size) {
-        var parameters = Map.of("search", search, "size", size, "offset", (long) page * size);
-        return jdbc.query(SUMMARY, parameters, result -> {
+    public ColdDataSummaryPage findSummaries(String search, Pageable pageable) {
+        var order = pageable.getSort().iterator().next();
+        // SQL identifiers cannot be bound parameters. Only fixed column mappings are used here.
+        String column = switch (order.getProperty()) {
+            case "userId" -> "user_id";
+            case "name" -> "name";
+            case "locality" -> "locality";
+            case "highestQualification" -> "qualification";
+            case "recordedFamilyMembers" -> "recorded_members";
+            default -> throw new IllegalArgumentException("Unsupported summary sort field");
+        };
+        String orderBy = column + (order.isAscending() ? " ASC" : " DESC") + " NULLS LAST";
+        if (!column.equals("user_id")) {
+            orderBy += ", user_id ASC";
+        }
+        var parameters = Map.of("search", search, "size", pageable.getPageSize(), "offset", pageable.getOffset());
+        return jdbc.query(SUMMARY.formatted(orderBy, orderBy), parameters, result -> {
             var records = new ArrayList<ColdDataSummaryPage.Row>();
             long total = 0;
             while (result.next()) {
@@ -95,7 +111,7 @@ public class ColdDataSummaryRepository {
                             result.getObject("recorded_members", Integer.class)));
                 }
             }
-            return new ColdDataSummaryPage(records, page, size, total);
+            return new ColdDataSummaryPage(records, pageable.getPageNumber(), pageable.getPageSize(), total);
         });
     }
 }
