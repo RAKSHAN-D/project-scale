@@ -2,6 +2,8 @@ package com.projectscale.projectscale.exception;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import jakarta.validation.ConstraintViolationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationException(
@@ -53,8 +56,21 @@ public class GlobalExceptionHandler {
             IllegalArgumentException ex,
             HttpServletRequest request) {
 
-        HttpStatus status = statusFromMessage(ex.getMessage());
-        return buildResponse(status, ex.getMessage(), request);
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleNotFound(
+            ResourceNotFoundException ex,
+            HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicate(
+            DuplicateResourceException ex,
+            HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -81,20 +97,12 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.FORBIDDEN, "Access denied", request);
     }
 
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ApiErrorResponse> handleRuntimeException(
-            RuntimeException ex,
-            HttpServletRequest request) {
-
-        HttpStatus status = statusFromMessage(ex.getMessage());
-        return buildResponse(status, ex.getMessage(), request);
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGenericException(
             Exception ex,
             HttpServletRequest request) {
 
+        log.error("Unexpected request failure", ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error", request);
     }
 
@@ -111,22 +119,4 @@ public class GlobalExceptionHandler {
         return new ApiErrorResponse(status.value(), status.getReasonPhrase(), message, path);
     }
 
-    private HttpStatus statusFromMessage(String message) {
-        if (message == null) {
-            return HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-
-        String normalizedMessage = message.toLowerCase();
-        if (normalizedMessage.contains("not found")) {
-            return HttpStatus.NOT_FOUND;
-        }
-        if (normalizedMessage.contains("already exists") || normalizedMessage.contains("duplicate")) {
-            return HttpStatus.CONFLICT;
-        }
-        if (normalizedMessage.contains("does not belong") || normalizedMessage.contains("access denied")) {
-            return HttpStatus.FORBIDDEN;
-        }
-
-        return HttpStatus.BAD_REQUEST;
-    }
 }
