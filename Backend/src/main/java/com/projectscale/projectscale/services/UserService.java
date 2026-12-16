@@ -1,18 +1,20 @@
 package com.projectscale.projectscale.services;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.projectscale.projectscale.dto.*;
 import com.projectscale.projectscale.entity.*;
 import com.projectscale.projectscale.repository.UserRepository;
-import java.util.Locale;
+import com.projectscale.projectscale.util.PaginationHelper;
+import java.util.Set;
 @Service
 public class UserService {
+    private static final Set<String> USER_SORT_FIELDS =
+            Set.of("id", "username", "email", "role", "createdAt");
+
     private final UserRepository repo;
     private final PasswordEncoder passwordEncoder;
     private final AccountCreationService accountCreationService;
@@ -39,11 +41,9 @@ public class UserService {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    public Page<UserResponse> getAllUsers(int page, int size) {
-        if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100.");
-        }
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+    public Page<UserResponse> getAllUsers(int page, int size, String sortBy, String sortDirection) {
+        Pageable pageable = PaginationHelper.createPageable(
+                page, size, sortBy, sortDirection, "id", USER_SORT_FIELDS, 100);
         return repo.findAll(pageable).map(this::toUserResponse);
     }
 

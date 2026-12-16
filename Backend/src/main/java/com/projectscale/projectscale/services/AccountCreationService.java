@@ -1,4 +1,5 @@
 package com.projectscale.projectscale.services;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.entity.UserRole;
