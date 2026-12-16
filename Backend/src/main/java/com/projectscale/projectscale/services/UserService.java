@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import com.projectscale.projectscale.dto.*;
 import com.projectscale.projectscale.entity.*;
 import com.projectscale.projectscale.repository.UserRepository;
+import com.projectscale.projectscale.exception.ResourceNotFoundException;
+import com.projectscale.projectscale.exception.DuplicateResourceException;
 import com.projectscale.projectscale.util.PaginationHelper;
 import java.util.Set;
 @Service
@@ -36,7 +38,7 @@ public class UserService {
 
     @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public UserResponse getUserById(Long id) {
-        User user = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found."));
+        User user = repo.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found."));
         return toUserResponse(user);
     }
 
@@ -49,12 +51,12 @@ public class UserService {
 
     @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.id")
     public UserResponse updateUser(Long id, UpdateUserRequest updatedUser) {
-        User user = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found."));
+        User user = repo.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
         if (updatedUser.getUsername() != null && !updatedUser.getUsername().trim().isEmpty()) {
             String normalizedUsername = updatedUser.getUsername().trim().toLowerCase();
             if (isExistingUsername(normalizedUsername, id)) {
-                throw new IllegalArgumentException("Username already exists."); 
+                throw new DuplicateResourceException("Username already exists.");
             }
             user.setUsername(normalizedUsername);
         }
@@ -62,7 +64,7 @@ public class UserService {
         if (updatedUser.getEmail() != null && !updatedUser.getEmail().trim().isEmpty()) {
             String normalizedEmail = updatedUser.getEmail().trim().toLowerCase();
             if (isExistingEmail(normalizedEmail, id)) {
-                throw new IllegalArgumentException("Email already exists.");
+                throw new DuplicateResourceException("Email already exists.");
             }
             user.setEmail(normalizedEmail);
         }
@@ -81,7 +83,7 @@ public class UserService {
     @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(Long id) {
         if (!repo.existsById(id)) {
-            throw new IllegalArgumentException("User not found.");
+            throw new ResourceNotFoundException("User not found.");
         }
         repo.deleteById(id);
     }

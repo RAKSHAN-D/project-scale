@@ -18,6 +18,9 @@ import com.projectscale.projectscale.entity.HotItem;
 import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.repository.HotItemRepository;
 import com.projectscale.projectscale.repository.UserRepository;
+import com.projectscale.projectscale.exception.ResourceNotFoundException;
+import com.projectscale.projectscale.exception.DuplicateResourceException;
+import org.springframework.security.access.AccessDeniedException;
 import com.projectscale.projectscale.util.PaginationHelper;
 
 @Service
@@ -39,11 +42,11 @@ public class HotItemService {
         Map<String, Object> value = request.getValue();
 
         if (hotItemRepository.existsByUser_IdAndItemKey(request.getUserId(), itemKey)) {
-            throw new IllegalArgumentException("This user already has an item with this key.");
+            throw new DuplicateResourceException("This user already has an item with this key.");
         }
 
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         HotItem hotItem = new HotItem();
         hotItem.setUser(user);
@@ -64,7 +67,7 @@ public class HotItemService {
             String sortBy, String sortDirection) {
         Pageable pageable = createPageRequest(page, size, sortBy, sortDirection);
         if (!userRepository.existsById(userId)) {
-            throw new RuntimeException("User not found");
+            throw new ResourceNotFoundException("User not found");
         }
         return hotItemRepository.findByUser_Id(userId, pageable).map(this::toHotItemResponse);
     }
@@ -115,7 +118,7 @@ public class HotItemService {
             if (!newKey.equals(currentKey)) {
                 if (hotItemRepository.existsByUser_IdAndItemKey(
                         hotItem.getUser().getId(), newKey)) {
-                    throw new IllegalArgumentException("This user already has an item with this key.");
+                    throw new DuplicateResourceException("This user already has an item with this key.");
                 }
                 hotItem.setItemKey(newKey);
             }
@@ -134,12 +137,12 @@ public class HotItemService {
 
     private HotItem getHotItemOrThrow(Long id) {
         return hotItemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Hot item not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Hot item not found"));
     }
 
     private void validateUserOwnsHotItem(HotItem hotItem, Long userId) {
         if (!hotItem.getUser().getId().equals(userId)) {
-            throw new RuntimeException("Hot item does not belong to this user");
+            throw new AccessDeniedException("Hot item does not belong to this user");
         }
     }
 

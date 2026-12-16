@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.entity.UserRole;
 import com.projectscale.projectscale.repository.UserRepository;
+import com.projectscale.projectscale.exception.DuplicateResourceException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
@@ -18,10 +19,10 @@ public class AccountCreationService {
 
     public User createAccount(String username, String email, String password, UserRole role) {
         if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username already exists");
+            throw new DuplicateResourceException("Username already exists");
         }
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new DuplicateResourceException("Email already exists");
         }
          String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
          String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);

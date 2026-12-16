@@ -17,6 +17,8 @@ import com.projectscale.projectscale.entity.User;
 import com.projectscale.projectscale.repository.ColdItemRepository;
 import com.projectscale.projectscale.repository.ColdDataSummaryRepository;
 import com.projectscale.projectscale.repository.UserRepository;
+import com.projectscale.projectscale.exception.ResourceNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import com.projectscale.projectscale.util.PaginationHelper;
 
 @Service
@@ -63,7 +65,7 @@ public class ColdItemService {
 
     // 4. Fetch User from DB (VERY IMPORTANT)
     User user = userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
     // 5. Create Entity
     ColdItem newColdItem = new ColdItem();
@@ -84,7 +86,7 @@ public class ColdItemService {
             String sortBy, String sortDirection) {
         Pageable pageable = createPageRequest(page, size, sortBy, sortDirection);
         if (userRepository.findById(userId).isEmpty()) {
-            throw new RuntimeException("User not found");
+            throw new ResourceNotFoundException("User not found");
         }
         return coldItemRepository.findByUser_Id(userId, pageable).map(this::toColdDataResponse);
     }
@@ -98,9 +100,9 @@ public class ColdItemService {
     @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
     public ColdItemResponse getColdDataForUserAndItem(Long userId, Long itemId) {
         ColdItem item = coldItemRepository.findById(itemId)
-                .orElseThrow(() -> new RuntimeException("Cold data item not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Cold data item not found."));
         if (!item.getUser().getId().equals(userId)) {
-            throw new RuntimeException("Cold data item does not belong to the specified user.");
+            throw new AccessDeniedException("Cold data item does not belong to the specified user.");
         }
         return toColdDataResponse(item);
     }
@@ -108,7 +110,7 @@ public class ColdItemService {
     @PreAuthorize("hasRole('ADMIN')")
     public ColdItemResponse updateColdData(Long id, ColdItemRequest request) {
         ColdItem existingItem = coldItemRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cold data item not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Cold data item not found."));
 
         if (request.getPayload() != null && !request.getPayload().isEmpty()) {
             existingItem.setPayload(request.getPayload());
@@ -124,7 +126,7 @@ public class ColdItemService {
     @PreAuthorize("hasRole('ADMIN')")
     public void deleteColdData(Long itemId) {
         if (!coldItemRepository.existsById(itemId)) {
-            throw new RuntimeException("Cold data item not found");
+            throw new ResourceNotFoundException("Cold data item not found");
         }
         coldItemRepository.deleteById(itemId);
     }

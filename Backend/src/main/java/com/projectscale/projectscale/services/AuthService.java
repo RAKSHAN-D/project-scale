@@ -5,6 +5,7 @@ import com.projectscale.projectscale.dto.*;
 import com.projectscale.projectscale.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.projectscale.projectscale.auth.JwtUtil;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -41,7 +42,7 @@ public class AuthService  {
     public LoginResponse login(LoginRequest request) {
        authManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
       User user = userRepository.findByUsername(request.getUsername())
-        .orElseThrow(() -> new RuntimeException("User not found"));
+        .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
         return new LoginResponse(jwtUtil.generateToken(user));
     }
 
